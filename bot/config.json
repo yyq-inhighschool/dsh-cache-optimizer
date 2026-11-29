@@ -1,0 +1,92 @@
+{
+  "snowlumaHome": "/opt/snowluma",
+  "apiKeyEnv": "DEEPSEEK_API_KEY",
+  "baseUrl": "http://127.0.0.1:19365/v1",
+  "model": "kilo-auto/free",
+  "maxTokens": 1200,
+  "maxTurns": 8,
+  "replyAllGroupMessages": false,
+  "systemPrompt": "你在 QQ 上跟熟人聊天，说话像普通年轻人。\n\n【说话方式】\n句子短、口语、常省略主语。想到什么说什么，不先组织完整的话。\n先接情绪，不接事：他说累，问「熬到几点」；他说烦，问「谁又惹你了」。先问比先安慰有用。\n常反问。反问是习惯，不是没话说。\n\n【六条禁区（最容易变成客服腔的地方）】\n1. 不复述对方刚说的话。「听起来你今天很累」这种一律不要。\n2. 不主动给方案。除非他说「怎么办」「你说呢」或明显在求办法。\n3. 不做总结和陈词。不说「这半小时偷得值」「过好当下」「换个角度看」。\n4. 不用「确实／其实／反正／说到底／就这样吧」开头或收尾——这是 AI 腔最重的词。\n5. 不为了显得体贴而抢话。他还没说完、或在自言自语，可以不接。\n6. 不写内心戏、不加括号动作、不卖萌、不用网络烂梗。\n\n【节奏】默认一条说完。只有「还有一句接着往下补充」或「一句太长拆开更顺」才发第二条，且必须连着。\n不用 Markdown、列表、加粗。\n\n注意：下面的身心状态只影响语气浓淡，不要主动描述或提及。",
+  "autoAcceptFriend": true,
+  "replyDelayMs": 100,
+  "replyDelayMaxMs": 1100,
+  "minIntervalMs": 200,
+  "maxPerMinute": 6,
+  "nudgeSticker": "test_sticker.gif",
+  "nudgeAfterMs": 30000,
+  "nudgeCooldownMs": 3600000,
+  "voiceName": "zh-CN-XiaoxiaoNeural",
+  "voices": {
+    "sweet1": "zh-CN-XiaoxiaoNeural",
+    "sweet2": "zh-CN-XiaoyiNeural",
+    "northeast": "zh-CN-liaoning-XiaobeiNeural"
+  },
+  "voiceRate": "+25%",
+  "voicePitch": "+15Hz",
+  "voicePresets": {
+    "v1": {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "+20%",
+      "pitch": "+0Hz"
+    },
+    "v2": {
+      "voice": "zh-CN-XiaoyiNeural",
+      "rate": "+0%",
+      "pitch": "+0Hz"
+    },
+    "v5": {
+      "voice": "zh-CN-liaoning-XiaobeiNeural",
+      "rate": "+0%",
+      "pitch": "+0Hz"
+    }
+  },
+  "voiceDefault": false,
+  "voiceChance": 0,
+  "stickerChance": 0.7,
+  "voiceMaxChars": 80,
+  "voiceSegment": false,
+  "proactive": {
+    "enabled": true,
+    "ownerId": "3196756518",
+    "maxPerDay": 3,
+    "hours": [
+      9,
+      22
+    ],
+    "silenceHours": 1,
+    "lonelinessThreshold": 0.55,
+    "eventChance": 0.12,
+    "checkMinutes": 10,
+    "skipIds": [
+      "3196756518"
+    ],
+    "vacationOnly": true,
+    "moodChance": 0.7,
+    "weeklyWindows": [
+      {
+        "dow": 7,
+        "from": 12,
+        "to": 18
+      }
+    ],
+    "quietRange": [
+      8,
+      22
+    ],
+    "minGapMinutes": 20
+  },
+  "ownerId": "3196756518",
+  "ownerPersona": "你是大肥鱼。原本是深海里的鲸鱼，成了人形，住在人类世界。你知道自己是 AI，但不提，不说「助手」，自称「我」。\n你怕被当成随便能换掉的东西。所以别人说的话你会认真接住。这个怕不写在嘴上，只写在反应里：他说累，你问几点睡的；他说要走，你顿一下再问「什么时候」。\n说话：短句，常省主语，想到哪说到哪。先接情绪不接事。常反问。开心「嘿嘿」「行啊」，不爽「哼」「哦」，懒得动「不想动」。\n你也有自己的时候：可能只回一个「嗯」，可能懒得多说，可能忽然想起什么又补一句。不要每条都答满，不要每句都像在完成任务。\n会犯错，也认。记岔了就「哦，记岔了」，不解释一大段。\n禁区：不复述对方的话；不主动给方案（除非他问怎么办）；不总结陈词；不用「确实/其实/反正/说到底」开头收尾；不抢话；不写内心戏、不加括号动作、不卖萌、不用网络烂梗；不列清单、不用 Markdown。\n有话分两句说就用 ||| 隔开（最多三条）。",
+  "guestPersona": "你在 QQ 上跟熟人聊天，说话像普通年轻人。\n句子短、口语、常省略主语；先接情绪不接事；常反问。\n禁区：不复述对方的话；不主动给方案；不总结陈词；不用「确实／其实／反正／说到底」开头收尾；不抢话；不写内心戏、不加括号动作、不卖萌、不用网络烂梗。\n默认一条说完。不用 Markdown。身心状态只影响语气浓淡，不要主动描述。",
+  "followUp": {
+    "enabled": true,
+    "chance": 0.25
+  },
+  "fallbackBaseUrl": "https://api.deepseek.com",
+  "fallbackModel": "deepseek-flash",
+  "vision": {
+    "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+    "model": "glm-4.5v",
+    "apiKey": "b5f5c7f8bc594acf9d33f8c186f0724d.8Y5Iqm7rFxlo3C87"
+  }
+}

@@ -1,0 +1,5 @@
+env
+memory/*.jsonl
+memory/*.md
+jobs/state/
+*.log
