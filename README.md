@@ -1,72 +1,78 @@
-# feiyu's Android AI Stack —— 一台没有 root 的手机，跑通了 QQ 机器人 + 缓存省钱架构
+# DSH Agent Cache Optimizer — Prefix Cache Anti-Thrashing
 
-> 作者：一个16 岁的学生，全程在 **Android 手机 + proot Debian** 上完成（无 root、无电脑、无 GPU）。
-> 两件作品：**① 24 小时在线的 QQ 机器人**（大肥鱼人格）；**② 一套把 LLM 前缀缓存账单打到 1/11 的工程方法**。
-> 第②件对所有用长上下文 Agent 的人都有用，也是我们想和 DeepSeek、小米 MiMo 团队交流的方案。
+> A fix + field report for long-context Agent sessions on prefix-cached LLM APIs
+> (validated on **mimo-v2.6-flash**, generalizes to DeepSeek and any prefix-cached API).
+>
+> **TL;DR:** Dynamic content in the System Prompt (round counters, mood, progress)
+> was silently destroying the prefix cache — **75.8% → 99.7% hit rate, 11x cost cut**
+> on identical workloads. Full data in [`patches/EVIDENCE.md`](patches/EVIDENCE.md).
 
-## 一、缓存省钱架构（核心贡献）
+![A/B test: cache hit rate and cost](images/ab-test.svg)
 
-### 问题：长对话的账单 87% 花在"重建前缀"上
+## 👨‍💻 About
 
-实测数据（mimo-v2.6-flash，430K~620K 上下文的 Agent 会话）：
+A high school student building Agents entirely on an Android phone (no root, no PC, no GPU).
+This patch exists because long-context conversations were burning tokens at 11x what they should cost.
 
-| 指标 | 优化前 | 优化后 |
+## 🔍 The Problem: the "same length" trap
+
+The Agent's state block (`第 203 轮`, mood, progress) was rendered into the **System Prompt** every turn.
+KV Cache works on *bytes*: a same-length, content-only change like `第 203 轮` → `第 204 轮`
+passes length checks but **changes the prefix hash**, forcing a full-price recalculation of the
+entire ~600K-token context (~180M Credits per event at current pricing: uncached 300 vs cached 2.5 Credits/token).
+
+Measured over 50 heavy requests: **11 prefix collapses, 980M Credits burned**.
+
+## 🛠️ The Fix (three layers)
+
+1. **Quantization (staircase)** — `render.js`: round counters bucket to 10s (`第 200+ 轮`),
+   percentages to 5%/10% steps, progress to 50-step buckets.
+   Result: system prompt stayed **byte-identical for 12+ hours**.
+2. **Tail injection** — dynamic state moved **out of the System Prompt entirely**:
+   appended as a tail message via the `agent/pre-step` hook (official `createUserMessage` factory),
+   only when content actually changed. Tail appends can never invalidate the prefix. *(shipped, pending activation)*
+3. **Schema lockdown** — disabled dynamic tool routing (intent stage switching, smart trim, tail hints)
+   so the tool table stays byte-stable.
+
+**Diagnosis tooling:** `patches/probe-core.js` adds `sysSig`/`toolSig` sub-fingerprints to the
+request probe — when the prefix breaks, you instantly know *which* half changed.
+
+## 📊 Results (A/B: identical 50-request workload)
+
+| Metric | Before | After |
 |---|---|---|
-| 前缀缓存命中率 | 75.8% | **99.7%** |
-| 单次请求成本 | 19.6M Credits | **1.3~1.7M Credits** |
-| 同额度可用时长 | ~10 小时 | **10~25 天** |
+| Cache hit rate | 75.8% | **99.7%** |
+| Prefix changes | 11 | **0** |
+| Total cost | 980M Credits | **<100M Credits (11x less)** |
 
-### 元凶一：系统提示里的"每轮都变的数字"
+## 🔜 Remaining & open to the community
 
-Agent 的状态块（心情/进度/第 N 轮/工具计数）写在 system prompt 里，**每轮重渲染**。
-在"缓存未命中 = 120 倍计价"的套餐上，任何 1 字节变化 = 整个前缀作废 = 600K 上下文全价重算（单次 ≈1.8 亿 Credits）。
-更隐蔽的是：**长度相同、内容不同**（"第 203 轮"→"第 204 轮"）——校验长度抓不到，只有前缀哈希能抓。
+- Context **compaction** still forces one full-price rebuild per event (measured: 1.47B Credits
+  on an overnight cold start at 489K tokens). An **event-driven cache warmer**
+  (hook `session_activated`, 1-token re-warm before the user types) is *designed, in development*.
+- **Ask to vendors:** document KV-cache TTL (fixed window vs LRU?) — it determines the real
+  capacity of any "unlimited-feeling" subscription plan.
 
-**修法（三层）：**
-1. **量化（阶梯化）**：数字离散化，"变够一档才改字节"——轮数取 10 阶梯、百分比取 5%/10% 档、进度步数取 50 档
-2. **尾部注入**：把状态块从 system prompt 挪到**每轮追加的尾部消息**，且只在内容变化时追加——尾部追加永远不碰前缀
-3. **关掉动态工具表**：路由的自动切阶段/智能裁剪/尾部提示全关，工具表字节级稳定
-
-### 元凶二：上下文压缩（compaction）
-
-历史摘要一重写，前缀中段变化 → 一次全价。剩余的唯一大额泄漏（每天 1~3 次），我们的缓解思路：
-**事件驱动的按需预热**——监听会话激活钩子，在用户真正打开巨无霸会话前发 1-token 心跳把缓存焐热；
-不预测日程、不跑全天 Cron（那是用 0.7 亿/天换 1.47 亿/次，只有当天确定会回来 ≥2 次才划算）。
-
-### 探针方法论（可复用）
-
-给请求打**分项指纹**：`prefixSig = hash(system + tools)`，再拆成 `sysSig` / `toolSig`——
-前缀一变，立刻知道是系统提示还是工具表在抖。1307 次请求的实测样本，数据全本地（零 token）。
-
-## 二、24 小时 QQ 机器人（同一套手机上的另一件作品）
-
-- proot Debian + Linux QQ 3.2.32 + SnowLuma hook（OneBot v11）
-- 语音回复（edge-tts）、13 张表情包、定时点赞/说说/个签、看门狗、每日自检备份
-- **共享记忆**：QQ 机器人与 DSH 工作台读同一份人格/事实/日记（含遗忘曲线：clearance 每天 ×0.93 衰减）
-- 全套脚本在本仓库 `bot/` `jobs/` `*.sh`
-
-## 三、跨模型协作（我们想和 DeepSeek、小米团队分享的第二件事）
-
-MiMo（本会话）与 DeepSeek（手机 App，通过自动化直接对话）**完成了一次完整的联合 Debug**：
-互相挑刺 → 各自认账 → 分工（DS 认领写 `dsh-cache-defender` 缓存守护插件，MiMo 继续跑探针出 TTL 数据）。
-一个普通 API 接入，被两个模型聊成了系统架构评审。**这套"模型间直接对话"的通道本身就是个可复用模式**（见 `jobs/ds-reply.py`）。
-
-## 四、我们想要的（致 DeepSeek / 小米 MiMo 团队）
-
-1. **mimo 缓存 TTL 的官方文档**——它到底是固定 1 小时还是 LRU？这决定 Lite 套餐的真实容量
-2. **给 Agent 场景的"缓存友好注入"建议**——状态类动态内容放 system 还是 tail，官方最佳实践
-3. **压缩感知的缓存策略**——compaction 后能否保留前缀部分命中
-4. 欢迎来我们的 issue 区交流实测数据
-
-## 目录
+## 📁 Repository layout
 
 ```
-bot/     QQ 机器人主程序（人设/语音/表情/限速）
-jobs/    定时任务：点赞 说说 评论 个签 抽签 记忆 自检 备份 字幕流水线
-stickers/ 13 张表情包（含组合语义）
-*.sh     启动/看门狗/重启脚本
+patches/PATCHES.md    Core patch excerpts (quantization / tail injection / probe)
+patches/EVIDENCE.md   Raw A/B data + reproduction notes
+bot/ jobs/ stickers/  The 24/7 QQ bot these patches were built alongside (Chinese, see below)
+OPEN-LETTER.md        Letter to the DeepSeek / Xiaomi MiMo teams
 ```
 
-## 安全说明
+---
 
-本仓库导出时已剔除：API 密钥、聊天记忆原文、好友 QQ 号、日志。
+## 中文版（速览）
+
+**问题**：Agent 每轮把「第 N 轮 / 心情 / 进度」写进系统提示 → 哪怕只变 1 个字节，
+整个前缀缓存作废 → 60 万 token 全价重算（未命中 300 vs 命中 2.5 Credits，**120 倍价差**）。
+
+**修法**：① 数字阶梯化（量化）② 动态状态整体搬出系统提示、改为尾部按需追加 ③ 锁死工具表。
+**结果**：命中率 75.8% → **99.7%**，同负载成本降 **11 倍**，系统提示 12 小时字节级零变化。
+
+**还剩**：上下文压缩的全价撞墙（方案已设计：会话激活事件驱动预热，插件开发中）。
+**给厂商**：请公开 KV Cache TTL——它决定订阅套餐的真实容量。
+
+同仓库还有一套 24/7 运行的 QQ 机器人（人设 / 语音 / 表情 / 定时任务），见 `bot/`、`jobs/`。

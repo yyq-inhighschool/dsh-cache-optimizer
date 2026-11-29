@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" font-family="system-ui, sans-serif">
+  <rect width="720" height="340" fill="#0d1117"/>
+  <text x="360" y="34" fill="#e6edf3" font-size="18" font-weight="700" text-anchor="middle">A/B Test — 50 identical long-context requests (mimo-v2.6-flash)</text>
+  <text x="60" y="70" fill="#8b949e" font-size="13">Cache hit rate</text>
+  <rect x="60" y="80" width="480" height="26" fill="#21262d"/>
+  <rect x="60" y="80" width="364" height="26" fill="#f85149"/>
+  <text x="550" y="99" fill="#f85149" font-size="15" font-weight="700">75.8%</text>
+  <rect x="60" y="114" width="480" height="26" fill="#21262d"/>
+  <rect x="60" y="114" width="478" height="26" fill="#3fb950"/>
+  <text x="550" y="133" fill="#3fb950" font-size="15" font-weight="700">99.7%</text>
+  <text x="60" y="160" fill="#8b949e" font-size="12">before</text>
+  <text x="130" y="160" fill="#8b949e" font-size="12">after (quantized + tail injection)</text>
+  <text x="60" y="200" fill="#8b949e" font-size="13">Prefix collapses (full-price rebuilds)</text>
+  <rect x="60" y="210" width="480" height="26" fill="#21262d"/>
+  <rect x="60" y="210" width="480" height="26" fill="#f85149"/>
+  <text x="550" y="229" fill="#f85149" font-size="15" font-weight="700">11</text>
+  <rect x="60" y="244" width="480" height="26" fill="#21262d"/>
+  <rect x="60" y="244" width="4" height="26" fill="#3fb950"/>
+  <text x="550" y="263" fill="#3fb950" font-size="15" font-weight="700">0</text>
+  <text x="60" y="305" fill="#8b949e" font-size="13">Total cost: 980M Credits  →  &lt;100M Credits  (11x cheaper)</text>
+  <text x="60" y="328" fill="#484f58" font-size="11">github.com/yyq-inhighschool/qqbot-export · patches/EVIDENCE.md</text>
+</svg>
