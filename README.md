@@ -76,3 +76,4 @@ OPEN-LETTER.md        Letter to the DeepSeek / Xiaomi MiMo teams
 **给厂商**：请公开 KV Cache TTL——它决定订阅套餐的真实容量。
 
 同仓库还有一套 24/7 运行的 QQ 机器人（人设 / 语音 / 表情 / 定时任务），见 `bot/`、`jobs/`。
+I am a high school student. This is my first serious GitHub project. If you find this optimization helpful, please leave a star!
