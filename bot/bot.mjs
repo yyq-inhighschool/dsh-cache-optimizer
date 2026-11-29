@@ -1130,7 +1130,7 @@ async function transcribeRecord(ep, seg) {
 
 
 // ---- 主人专用指令层（只有主人的号能用；其他人一律不认） ----
-const OWNER_ID = String((CONFIG.proactive || {}).ownerId || CONFIG.ownerId || '3196756518');
+const OWNER_ID = String((CONFIG.proactive || {}).ownerId || CONFIG.ownerId || 'YOUR_QQ_NUMBER');
 const CMD_MAX = 1400;
 function isOwner(id) { return String(id) === OWNER_ID; }
 function clip(t, n = CMD_MAX) { const x = String(t || ''); return x.length > n ? x.slice(0, n) + `\n…（截断，共 ${x.length} 字）` : x; }
