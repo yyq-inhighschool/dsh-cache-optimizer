@@ -4,7 +4,11 @@
 // 只依赖 Node 内核，无第三方包。
 import fs from 'node:fs';
 
-const FILE = process.argv[2] || '/root/.dsh/minimal-router/usage.jsonl';
+// 默认读仓库自带的脱敏样本（去掉 session id），任何人 clone 即可复现；
+// 有本机日志时传路径覆盖：node patches/analyze.mjs /root/.dsh/minimal-router/usage.jsonl
+const FALLBACK = new URL('./sample-usage.jsonl', import.meta.url);
+const LOCAL = '/root/.dsh/minimal-router/usage.jsonl';
+const FILE = process.argv[2] || (fs.existsSync(LOCAL) ? LOCAL : FALLBACK);
 const recs = fs.readFileSync(FILE, 'utf8').trim().split('\n')
   .map((l) => { try { return JSON.parse(l); } catch { return null; } })
   .filter((r) => r && r.promptTokens > 0);
