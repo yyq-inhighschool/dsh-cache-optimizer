@@ -3,3 +3,6 @@ memory/*.jsonl
 memory/*.md
 jobs/state/
 *.log
+jobs/post.sh
+jobs/likefeed.sh
+jobs/qzone.mjs

@@ -1,0 +1,6 @@
+- id: minimal-router
+  name: 'dsh-minimal-router'
+  config:
+    intentRouting: false
+    autoRestrictPolicy: false
+    hintEnabled: false

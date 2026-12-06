@@ -4,15 +4,18 @@
 > (validated on **mimo-v2.6-flash**, generalizes to DeepSeek and any prefix-cached API).
 >
 > **TL;DR:** Dynamic content in the System Prompt (round counters, mood, progress)
-> was silently destroying the prefix cache — **75.8% → 99.7% hit rate, 11x cost cut**
-> on identical workloads. Full data in [`patches/EVIDENCE.md`](patches/EVIDENCE.md).
+> was silently destroying the prefix cache. Measured on the two full days before and after
+> the fix: **hit rate 81.8% → 91.5%, prefix changes 462 → 165** (per-day, token-weighted).
+> Reproduce it yourself with `node patches/analyze.mjs`. Full data in
+> [`patches/EVIDENCE.md`](patches/EVIDENCE.md).
 
 ![A/B test: cache hit rate and cost](images/ab-test.svg)
 
 ## 👨‍💻 About
 
 A high school student building Agents entirely on an Android phone (no root, no PC, no GPU).
-This patch exists because long-context conversations were burning tokens at 11x what they should cost.
+This patch exists because long-context conversations were silently paying full price for
+context that should have been served from cache.
 
 ## 🔍 The Problem: the "same length" trap
 
@@ -21,7 +24,8 @@ KV Cache works on *bytes*: a same-length, content-only change like `第 203 轮`
 passes length checks but **changes the prefix hash**, forcing a full-price recalculation of the
 entire ~600K-token context (~180M Credits per event at current pricing: uncached 300 vs cached 2.5 Credits/token).
 
-Measured over 50 heavy requests: **11 prefix collapses, 980M Credits burned**.
+Measured over the full day of 2026-11-28 (984 requests): **462 prefix changes,
+81.8% cache hit rate**. See `patches/analyze.mjs` to reproduce.
 
 ## 🛠️ The Fix (three layers)
 
@@ -30,20 +34,27 @@ Measured over 50 heavy requests: **11 prefix collapses, 980M Credits burned**.
    Result: system prompt stayed **byte-identical for 12+ hours**.
 2. **Tail injection** — dynamic state moved **out of the System Prompt entirely**:
    appended as a tail message via the `agent/pre-step` hook (official `createUserMessage` factory),
-   only when content actually changed. Tail appends can never invalidate the prefix. *(shipped, pending activation)*
+   only when content actually changed. Tail appends can never invalidate the prefix.
+   *(implemented in our fork; activation depends on a plugin restart)*
 3. **Schema lockdown** — disabled dynamic tool routing (intent stage switching, smart trim, tail hints)
    so the tool table stays byte-stable.
 
 **Diagnosis tooling:** `patches/probe-core.js` adds `sysSig`/`toolSig` sub-fingerprints to the
 request probe — when the prefix breaks, you instantly know *which* half changed.
 
-## 📊 Results (A/B: identical 50-request workload)
+## 📊 Results (per-day aggregation, token-weighted)
 
-| Metric | Before | After |
+| Metric | 2026-11-28 (before) | 2026-11-29 (after) |
 |---|---|---|
-| Cache hit rate | 75.8% | **99.7%** |
-| Prefix changes | 11 | **0** |
-| Total cost | 980M Credits | **<100M Credits (11x less)** |
+| Requests | 984 | 459 |
+| Cache hit rate | 81.8% | **91.5%** |
+| Prefix changes | 462 | **165** (-64%) |
+
+*These are two complete days from the same probe file, aggregated by
+`patches/analyze.mjs` — not hand-picked windows. An earlier revision of this
+table claimed "75.8% → 99.7% on an identical 50-request workload"; that claim
+did not survive reproduction and has been withdrawn. See the revision note in
+`patches/EVIDENCE.md`.*
 
 ## 🔜 Remaining & open to the community
 
@@ -57,7 +68,9 @@ request probe — when the prefix breaks, you instantly know *which* half change
 
 ```
 patches/PATCHES.md    Core patch excerpts (quantization / tail injection / probe)
-patches/EVIDENCE.md   Raw A/B data + reproduction notes
+patches/src/          Full patched source files (render.js, probe-core.js, cordis-lockdown.yml)
+patches/analyze.mjs   Reproduction script: aggregates usage.jsonl into the table above
+patches/EVIDENCE.md   Raw A/B data + reproduction notes + why old numbers were withdrawn
 bot/ jobs/ stickers/  The 24/7 QQ bot these patches were built alongside (Chinese, see below)
 OPEN-LETTER.md        Letter to the DeepSeek / Xiaomi MiMo teams
 ```
@@ -70,7 +83,10 @@ OPEN-LETTER.md        Letter to the DeepSeek / Xiaomi MiMo teams
 整个前缀缓存作废 → 60 万 token 全价重算（未命中 300 vs 命中 2.5 Credits，**120 倍价差**）。
 
 **修法**：① 数字阶梯化（量化）② 动态状态整体搬出系统提示、改为尾部按需追加 ③ 锁死工具表。
-**结果**：命中率 75.8% → **99.7%**，同负载成本降 **11 倍**，系统提示 12 小时字节级零变化。
+**结果**（按天聚合、按 token 加权，可用 `node patches/analyze.mjs` 复现）：
+命中率 81.8% → **91.5%**，前缀变化 462 → **165 次**（-64%），
+系统提示 12 小时字节级零变化。
+（初版写的 75.8% → 99.7% / 11 倍，复现不出来，已撤回——原因见 EVIDENCE.md。）
 
 **还剩**：上下文压缩的全价撞墙（方案已设计：会话激活事件驱动预热，插件开发中）。
 **给厂商**：请公开 KV Cache TTL——它决定订阅套餐的真实容量。

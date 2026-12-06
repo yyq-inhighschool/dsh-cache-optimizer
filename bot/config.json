@@ -87,6 +87,6 @@
   "vision": {
     "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
     "model": "glm-4.5v",
-    "apiKey": "b5f5c7f8bc594acf9d33f8c186f0724d.8Y5Iqm7rFxlo3C87"
+    "apiKey": "YOUR_API_KEY_HERE"
   }
 }
