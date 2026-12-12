@@ -1,0 +1,30 @@
+{
+  "name": "dsh-cache-optimizer",
+  "version": "0.1.0",
+  "description": "Prefix-cache drift monitor for DSH: fingerprints system prompt + tool table on every model request, warns the exact moment your prefix cache breaks, and logs drift events you can audit later. The fix side (prompt quantization / tail injection / schema lockdown) is documented in README — those live in your persona plugin's render path, not here.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "README.md"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "kv-cache",
+    "prefix-cache",
+    "prompt-drift"
+  ],
+  "author": "yyq-inhighschool",
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.0"
+  }
+}
