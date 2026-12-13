@@ -59,8 +59,15 @@ did not survive reproduction and has been withdrawn. See the revision note in
 ## 🔜 Remaining & open to the community
 
 - Context **compaction** still forces one full-price rebuild per event (measured: 1.47B Credits
-  on an overnight cold start at 489K tokens). An **event-driven cache warmer**
-  (hook `session_activated`, 1-token re-warm before the user types) is *designed, in development*.
+  on an overnight cold start at 489K tokens).
+- **Event-driven cache warmer: shipped.** There is no `session_activated` event to hook, so the
+  trigger moved to the client (page visible / composer focus / first keystroke) and the host
+  replays the session's last request with a 1-token tail. Standalone plugin:
+  [dsh-cache-prewarm](https://github.com/yyq-inhighschool/dsh-cache-prewarm), design + first
+  measurements in [PREWARM.md](PREWARM.md).
+- **One prefix killer still alive:** the emotion plugin injected its mood line into the system
+  prompt (`systemPrompt.context`) — 3 of today's 8 full-price events. Moved to tail injection
+  on 2026-12-13, pending restart verification.
 - **Ask to vendors:** document KV-cache TTL (fixed window vs LRU?) — it determines the real
   capacity of any "unlimited-feeling" subscription plan.
 
@@ -71,8 +78,11 @@ patches/PATCHES.md    Core patch excerpts (quantization / tail injection / probe
 patches/src/          Full patched source files (render.js, probe-core.js, cordis-lockdown.yml)
 patches/analyze.mjs   Reproduction script: aggregates usage.jsonl into the table above
 patches/EVIDENCE.md   Raw A/B data + reproduction notes + why old numbers were withdrawn
+PREWARM.md            Cache-warmer design, acceptance commands, cold-event attribution
+dsh-cache-optimizer/  The installable drift-monitor plugin (separate install)
 bot/ jobs/ stickers/  The 24/7 QQ bot these patches were built alongside (Chinese, see below)
 OPEN-LETTER.md        Letter to the DeepSeek / Xiaomi MiMo teams
+LICENSE               MIT
 ```
 
 ---

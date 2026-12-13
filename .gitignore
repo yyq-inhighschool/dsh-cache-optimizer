@@ -6,3 +6,8 @@ jobs/state/
 jobs/post.sh
 jobs/likefeed.sh
 jobs/qzone.mjs
+
+# 内部文档与备份，不进公开仓库
+HANDOVER*.md
+*.bak
+bot/config.json.bak-*
