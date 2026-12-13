@@ -80,7 +80,9 @@ node -e "const t=require('fs').readFileSync('/root/.dsh/minimal-router/usage.jso
 
 活着的断前缀源：`dsh-emotion-state` 用 `systemPrompt.context`（name `mo-emotion`, order 900）注入情绪行，
 情绪一更新 system 字节就变 —— 上表 02:48、05:23 两次的时间和 `diag.log` 的「注入」对得上。
-修法和 dsh-grow 一样：挪到尾部注入。**没改，等主人点头。**
+修法和 dsh-grow 一样：挪到尾部注入 —— **2026-12-13 14:27 已改**（`/opt/dsh-emotion-state/lib/index.js` 和 profile 里 `node_modules` 那份同步改，判定逻辑逐字保留，只把 `systemPrompt.context` 换成 `agent/pre-step` 尾部追加）。
+代价：重启后 system prompt 少一段 → **一次性全价重建一次**（当天口径约 22 万 token）。
+验证：重启后看 `diag.log` 还有没有「注入」、以及情绪更新前后 `sysSig` 是否不再变。
 
 当天状态：275 条请求，平均 hit 0.9488；本会话 130 条、平均 0.9732、46 条低于 0.99；
 捂热 9 次全部 hit ≥ 0.9993（热时捂几乎免费）；当前上下文 256,783 tokens。
