@@ -4,6 +4,9 @@
   "description": "Prefix-cache drift monitor for DSH: fingerprints system prompt + tool table on every model request, warns the exact moment your prefix cache breaks, and logs drift events you can audit later. The fix side (prompt quantization / tail injection / schema lockdown) is documented in README — those live in your persona plugin's render path, not here.",
   "type": "module",
   "main": "lib/index.js",
+  "scripts": {
+    "test": "node --test test/"
+  },
   "exports": {
     ".": {
       "default": "./lib/index.js"
@@ -11,7 +14,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/index.js",
+    "lib",
     "README.md",
     "cordis.patch.yml"
   ],
