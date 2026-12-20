@@ -1,0 +1,7 @@
+# Patch layer for dsh-cache-optimizer.
+# 只注册一个 cordis Loader 条目（id 与 name 都等于包名），形态与随包插件一致；
+# 行为全在 lib/index.js 的 apply 里：每次模型请求前对「系统提示词 + 工具表」
+# 算 FNV-1a 指纹，前缀一变就报警并落盘 drift 记录，同时提供 cache_drift_report 工具。
+- insert:
+    - id: dsh-cache-optimizer
+      name: dsh-cache-optimizer
